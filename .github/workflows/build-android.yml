@@ -1,0 +1,44 @@
+
+name: Build LOST WORLD Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "*.zip"
+      - ".github/workflows/build-android.yml"
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          set -e
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
+          test -n "$ZIP_FILE"
+          mkdir -p project
+          unzip -q "$ZIP_FILE" -d project
+          test -f project/project.godot
+
+      - name: Import resources
+        run: godot --headless --editor --path project --quit
+
+      - name: Build APK
+        run: |
+          mkdir -p project/build
+          godot --headless --path project \
+            --export-debug "Android" \
+            project/build/LOST_WORLD.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LOST-WORLD-ANDROID-APK
+          path: project/build/LOST_WORLD.apk
